@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>Jual CIBON Router Kenomic</title>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<style>
+  *{box-sizing:border-box}
+  :root{
+    --bg:#0b0f14; --card:#151c24; --card2:#1a232f; --line:#273342;
+    --text:#eef3f8; --muted:#9fb0c0; --accent:#37d99a; --accent-dark:#06281b;
+    --warn-bg:#3a2a10; --warn:#ffc46b; --err-bg:#3d1717; --err:#ff9a9a;
+    --ok:#37d99a;
+  }
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  }
+  main{max-width:560px;margin:0 auto;padding:20px 16px 32px}
+  h1{font-size:26px;line-height:1.2;margin:4px 0 6px}
+  .sub{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
+  .card h2{font-size:16px;margin:0 0 12px}
+  button{
+    font:inherit;font-weight:700;border:0;border-radius:14px;cursor:pointer;
+    min-height:56px;padding:14px 18px;width:100%;font-size:17px;
+    background:var(--accent);color:var(--accent-dark);
+  }
+  button:disabled{background:#2a3644;color:#7d8fa3;cursor:not-allowed}
+  button.ghost{background:var(--card2);color:var(--text);border:1px solid var(--line);min-height:44px;font-size:15px}
+  button.stop{background:var(--card2);color:var(--warn);border:1px solid #6b4d1c}
+  .btn-stack{display:grid;gap:10px}
+  .balances{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media (max-width:430px){.balances{grid-template-columns:1fr 1fr}.balances .bal:last-child{grid-column:span 2}}
+  .bal{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;min-width:0}
+  .bal .label{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+  .bal .value{font-size:18px;font-weight:800;margin-top:4px;word-break:break-word}
+  .wallet{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:var(--muted);overflow-wrap:anywhere;line-height:1.5;margin-top:12px}
+  .wallet b{color:var(--text)}
+  .progress-head{display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap}
+  .progress-head .big{font-size:20px;font-weight:800}
+  .progress-head .target{color:var(--muted);font-size:14px}
+  .bar{height:14px;background:#232f3d;border-radius:999px;overflow:hidden;margin:12px 0 8px}
+  .bar>i{display:block;height:100%;width:0;background:var(--accent);border-radius:999px;transition:width .5s ease}
+  .muted{color:var(--muted);font-size:14px;line-height:1.55}
+  .notice{border-radius:12px;padding:13px 14px;font-size:15px;line-height:1.55;margin:0 0 14px;display:none}
+  .notice.show{display:block}
+  .notice.warn{background:var(--warn-bg);color:var(--warn);border:1px solid #6b4d1c}
+  .notice.err{background:var(--err-bg);color:var(--err);border:1px solid #6e2a2a}
+  .step{opacity:.55}
+  .step.active{opacity:1;border-color:var(--accent)}
+  .step.done{opacity:1}
+  .step-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+  .num{
+    flex:0 0 34px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;
+    background:#232f3d;color:var(--muted);font-weight:800;font-size:16px;margin-top:1px;
+  }
+  .step.active .num{background:var(--accent);color:var(--accent-dark)}
+  .step.done .num{background:var(--accent);color:var(--accent-dark)}
+  .step-head h2{margin:5px 0 0;font-size:18px}
+  .step p{margin:0 0 12px;color:var(--muted);font-size:15px;line-height:1.55}
+  .step p b{color:var(--text)}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;word-break:break-all}
+  .estimate{
+    background:var(--card2);border:1px solid var(--line);border-radius:12px;
+    padding:12px 14px;font-size:15px;font-weight:600;margin:0 0 12px;display:none;line-height:1.6;
+  }
+  .estimate.show{display:block}
+  .estimate .big{font-size:17px;font-weight:800}
+  .result{font-size:15px;font-weight:700;line-height:1.55;margin:12px 0 0;display:none}
+  .result.show{display:block}
+  .tx{margin-top:8px;font-size:14px;line-height:1.6;display:none;word-break:break-all}
+  .tx.show{display:block}
+  a{color:var(--accent);font-weight:700}
+  #status{font-size:15px;line-height:1.55;min-height:24px;margin:2px 0 14px;color:var(--muted)}
+  #status b{color:var(--text)}
+  .final{display:none;border-color:var(--accent)}
+  .final.show{display:block}
+  .final .big{font-size:22px;font-weight:800;line-height:1.35;margin:0 0 8px}
+  .foot{color:var(--muted);font-size:13.5px;line-height:1.6;text-align:center;margin:20px 4px 0}
+  .refresh{margin-top:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Jual CIBON lewat router, lalu putaran volume</h1>
+  <p class="sub">CIBON sudah graduate dari bonding curve, jadi jualnya sekarang lewat pool Uniswap V4 Kenomic (router). Halaman jual curve yang lama sudah mati — jangan dipakai. Di sini urutannya: jual semua CIBON, cek volume di aplikasi Kenomic, beli balik pakai hasil jualnya, lalu jual lagi. Konfirmasi tiap transaksi di Rabby.</p>
+
+  <div id="noWallet" class="notice warn">
+    <b>Wallet tidak terdeteksi.</b><br>
+    Buka link halaman ini di browser dalam aplikasi Rabby, lalu hubungkan wallet af kamu di sini.
+  </div>
+  <div id="walletWarn" class="notice warn"></div>
+  <div id="errorBox" class="notice err" role="alert"></div>
+
+  <section class="card">
+    <button id="connectBtn" type="button">Hubungkan Rabby</button>
+    <div class="wallet" id="walletInfo">Belum terhubung · jaringan: Arbitrum Sepolia</div>
+  </section>
+
+  <section class="card" aria-label="Saldo dan volume">
+    <h2>Saldo &amp; volume</h2>
+    <div class="balances">
+      <div class="bal"><div class="label">CIBON</div><div class="value" id="balCibon">—</div></div>
+      <div class="bal"><div class="label">K2USD</div><div class="value" id="balK2usd">—</div></div>
+      <div class="bal"><div class="label">ETH (gas)</div><div class="value" id="balEth">—</div></div>
+    </div>
+    <div style="height:16px"></div>
+    <div class="progress-head">
+      <span class="big" id="volNow">343.804,00 K2USD</span>
+      <span class="target">target 500.000 K2USD</span>
+    </div>
+    <div class="bar" role="progressbar" aria-label="Progress volume" aria-valuemin="0" aria-valuemax="500000" aria-valuenow="343804" id="volBarWrap">
+      <i id="volBar"></i>
+    </div>
+    <p class="muted" id="volText" style="margin:0">Perkiraan volume quest: awal 343.804 K2USD, ditambah transaksi di halaman ini. Angka resmi tetap yang tampil di aplikasi Kenomic.</p>
+    <button id="refreshBtn" class="ghost refresh" type="button" disabled>Perbarui saldo &amp; perkiraan</button>
+  </section>
+
+  <p id="status" aria-live="polite">Hubungkan Rabby dulu untuk mulai.</p>
+
+  <section class="card step" id="card-sell1">
+    <div class="step-head"><div class="num">1</div><h2>Jual semua CIBON</h2></div>
+    <p>Jual seluruh saldo CIBON lewat router Kenomic. Approve dulu sebesar saldo persis (tidak unlimited), baru jual. Penerima K2USD-nya wallet kamu sendiri.</p>
+    <div class="estimate" id="est-sell1"></div>
+    <div class="btn-stack">
+      <button id="approve1Btn" type="button" disabled>1a. Approve CIBON</button>
+      <button id="sell1Btn" type="button" disabled>1b. Jual sekarang</button>
+    </div>
+    <p class="result" id="result-sell1"></p>
+    <div class="tx" id="tx-approve1"></div>
+    <div class="tx" id="tx-sell1"></div>
+  </section>
+
+  <section class="card step" id="card-check">
+    <div class="step-head"><div class="num">2</div><h2>Cek volume di aplikasi Kenomic</h2></div>
+    <p id="checkText">Buka aplikasi Kenomic dan cek volume quest trade kamu. Harusnya naik sekitar hasil jual langkah 1, dari 343.804 menjadi sekitar 409.940 K2USD. Indexer bisa telat — tunggu sebentar lalu cek lagi kalau belum berubah.</p>
+    <div class="btn-stack">
+      <button id="volUpBtn" type="button" disabled>Volume naik — lanjut beli balik</button>
+      <button id="volStopBtn" class="stop" type="button" disabled>Volume tidak naik — berhenti di sini</button>
+    </div>
+  </section>
+
+  <section class="card step" id="card-buy">
+    <div class="step-head"><div class="num">3</div><h2>Beli balik pakai hasil jual</h2></div>
+    <p>Beli CIBON lagi hanya pakai K2USD hasil jual langkah 1. K2USD lain di wallet kamu (termasuk klaim harian 50.000) tidak disentuh. Approve sebesar jumlah belanja persis, tidak unlimited.</p>
+    <div class="estimate" id="est-buy"></div>
+    <div class="btn-stack">
+      <button id="approve3Btn" type="button" disabled>3a. Approve K2USD</button>
+      <button id="buyBtn" type="button" disabled>3b. Beli balik sekarang</button>
+    </div>
+    <p class="result" id="result-buy"></p>
+    <div class="tx" id="tx-approve3"></div>
+    <div class="tx" id="tx-buy"></div>
+  </section>
+
+  <section class="card step" id="card-sell2">
+    <div class="step-head"><div class="num">4</div><h2>Jual lagi semua CIBON</h2></div>
+    <p>Jual seluruh CIBON hasil beli balik. Ini yang mendorong perkiraan volume melewati 500.000 K2USD. Approve lagi sebesar saldo persis, baru jual.</p>
+    <div class="estimate" id="est-sell2"></div>
+    <div class="btn-stack">
+      <button id="approve4Btn" type="button" disabled>4a. Approve CIBON</button>
+      <button id="sell2Btn" type="button" disabled>4b. Jual sekarang</button>
+    </div>
+    <p class="result" id="result-sell2"></p>
+    <div class="tx" id="tx-approve4"></div>
+    <div class="tx" id="tx-sell2"></div>
+  </section>
+
+  <section class="card final" id="finalCard">
+    <p class="big" id="finalTitle">Selesai</p>
+    <p class="muted" id="finalText"></p>
+    <p class="muted" id="finalNote"></p>
+  </section>
+
+  <p class="foot">Semua tanda tangan hanya di Rabby kamu. Halaman ini tidak pernah memegang kunci wallet. Ini jaringan testnet Arbitrum Sepolia — bukan uang asli.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  var CHAIN_ID = 421614;
+  var CHAIN_HEX = "0x66eee";
+  var RPC = "https://arbitrum-sepolia-rpc.publicnode.com";
+  var EXPLORER = "https://sepolia.arbiscan.io";
+  // Alamat ditulis huruf kecil; dinormalkan ke checksum yang benar saat ethers siap.
+  var ADDR = {
+    cibon: "0x0936145859d8fa7e819c5829f550c3d2d5d443a0",
+    k2usd: "0xc77cb4668f936f862551328abf8d41e7a38100c9",
+    router: "0x5667c26e590b8126b26e84d35789641b979746d4",
+    quoter: "0x421a00f1d80d41a8904ba6079a92a848696f331e",
+    hooks: "0xd1269eac45c5f7b8e5834775995fe74743373080",
+    expected: "0x31f2642f10c2ff42edc6de849bee3385fa88c7af"
+  };
+  var VOL_START = 343804000000n;   // 343.804 K2USD, 6 desimal
+  var VOL_TARGET = 500000000000n;  // 500.000 K2USD, 6 desimal
+  var MIN_SQRT = 4295128740n;
+  var MAX_SQRT = 1461446703485210103287273052203988822378723970341n;
+
+  var ERC20_ABI = [
+    "function balanceOf(address) view returns (uint256)",
+    "function allowance(address,address) view returns (uint256)",
+    "function approve(address,uint256) returns (bool)"
+  ];
+  var QUOTER_ABI = [
+    "function quoteExactInputSingle(((address,address,uint24,int24,address),bool,uint128,bytes)) returns (uint256,uint256)"
+  ];
+  var ROUTER_ABI = [
+    "function swap((address,address,uint24,int24,address),bool,int256,uint160,address) returns (int256)"
+  ];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var els = {
+    noWallet: $("noWallet"), walletWarn: $("walletWarn"), errorBox: $("errorBox"),
+    connectBtn: $("connectBtn"), walletInfo: $("walletInfo"),
+    balCibon: $("balCibon"), balK2usd: $("balK2usd"), balEth: $("balEth"),
+    volNow: $("volNow"), volBar: $("volBar"), volBarWrap: $("volBarWrap"), volText: $("volText"),
+    refreshBtn: $("refreshBtn"), status: $("status"),
+    checkText: $("checkText"), volUpBtn: $("volUpBtn"), volStopBtn: $("volStopBtn"),
+    finalCard: $("finalCard"), finalTitle: $("finalTitle"), finalText: $("finalText"), finalNote: $("finalNote")
+  };
+  var stepOrder = ["sell1", "check", "buy", "sell2"];
+  var stepCards = {}, stepNums = {};
+  stepOrder.forEach(function (s) {
+    stepCards[s] = $("card-" + s);
+    stepNums[s] = stepCards[s].querySelector(".num");
+  });
+  var swaps = {
+    sell1: { zeroForOne: true,  approveBtn: $("approve1Btn"), swapBtn: $("sell1Btn"),
+             est: $("est-sell1"), result: $("result-sell1"), txApprove: "approve1", txSwap: "sell1",
+             approveLabel: "Approve CIBON", swapLabel: "Jual CIBON" },
+    buy:   { zeroForOne: false, approveBtn: $("approve3Btn"), swapBtn: $("buyBtn"),
+             est: $("est-buy"), result: $("result-buy"), txApprove: "approve3", txSwap: "buy",
+             approveLabel: "Approve K2USD", swapLabel: "Beli balik CIBON" },
+    sell2: { zeroForOne: true,  approveBtn: $("approve4Btn"), swapBtn: $("sell2Btn"),
+             est: $("est-sell2"), result: $("result-sell2"), txApprove: "approve4", txSwap: "sell2",
+             approveLabel: "Approve CIBON", swapLabel: "Jual CIBON" }
+  };
+
+  var account = null;
+  var signer = null;
+  var readProvider = null;
+  var pending = false;
+  var wrongWallet = false;
+  var step = "connect"; // connect | sell1 | check | buy | sell2 | done | stopped
+  var balances = { cibon: null, k2usd: null, eth: null, allowCibon: null, allowK2usd: null };
+  var quotes = { sell1: null, buy: null, sell2: null };
+  var proceeds = 0n;
+  var buySpent = 0n;
+  var sell2Received = 0n;
+
+  function poolKey() { return [ADDR.cibon, ADDR.k2usd, 3000, 60, ADDR.hooks]; }
+  function amountInFor(s) {
+    if (s === "buy") return proceeds;
+    return balances.cibon;
+  }
+  function allowanceFor(s) { return s === "buy" ? balances.allowK2usd : balances.allowCibon; }
+  function tokenInFor(s) { return s === "buy" ? ADDR.k2usd : ADDR.cibon; }
+
+  function fmt(amount, decimals, displayDec) {
+    if (amount === null || amount === undefined) return "—";
+    var neg = amount < 0n;
+    var a = neg ? -amount : amount;
+    var scaleDown = decimals - displayDec;
+    var scaled;
+    if (scaleDown > 0) {
+      var div = 10n ** BigInt(scaleDown);
+      scaled = a / div;
+      if ((a % div) * 2n >= div) scaled += 1n;
+    } else {
+      scaled = a * (10n ** BigInt(-scaleDown));
+    }
+    var base = 10n ** BigInt(displayDec);
+    var intPart = (scaled / base).toString();
+    var fracPart = displayDec > 0 ? (scaled % base).toString().padStart(displayDec, "0") : "";
+    var grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (neg ? "-" : "") + grouped + (displayDec > 0 ? "," + fracPart : "");
+  }
+  function fmtCibon(v) { return fmt(v, 18, 2); }
+  function fmtK2(v) { return fmt(v, 6, 2); }
+  function fmtEth(v) { return fmt(v, 18, 6); }
+  function fmtIn(s, v) { return s === "buy" ? fmtK2(v) + " K2USD" : fmtCibon(v) + " CIBON"; }
+  function fmtOut(s, v) { return s === "buy" ? fmtCibon(v) + " CIBON" : fmtK2(v) + " K2USD"; }
+
+  function setStatus(html) { els.status.innerHTML = html; }
+  function showError(msg) {
+    els.errorBox.textContent = msg;
+    els.errorBox.classList.add("show");
+  }
+  function clearError() { els.errorBox.classList.remove("show"); els.errorBox.textContent = ""; }
+  function showTx(name, hash, label) {
+    var el = $("tx-" + name);
+    el.innerHTML = label + ': <a href="' + EXPLORER + "/tx/" + hash + '" target="_blank" rel="noopener">' + hash + "</a>";
+    el.classList.add("show");
+  }
+  function isRejection(err) {
+    return err && (err.code === 4001 || err.code === "ACTION_REJECTED" ||
+      /user rejected|user denied|rejected the request/i.test(String(err.message || "")));
+  }
+  function revertReason(err) {
+    if (!err) return "alasan tidak diketahui";
+    return err.reason || err.shortMessage || err.message || String(err);
+  }
+
+  function sessionVolume() { return proceeds + buySpent + sell2Received; }
+  function renderVolume() {
+    var total = VOL_START + sessionVolume();
+    els.volNow.textContent = fmtK2(total) + " K2USD";
+    var pct = Number((total * 10000n) / VOL_TARGET) / 100;
+    if (pct > 100) pct = 100;
+    els.volBar.style.width = pct + "%";
+    els.volBarWrap.setAttribute("aria-valuenow", String(Number(total / 1000000n)));
+    if (total >= VOL_TARGET) {
+      els.volText.textContent = "Perkiraan volume melewati target 500.000 K2USD. Angka resmi tetap yang tampil di aplikasi Kenomic.";
+    } else {
+      els.volText.textContent = "Perkiraan volume quest: awal 343.804 K2USD + " + fmtK2(sessionVolume()) +
+        " K2USD dari halaman ini, kurang " + fmtK2(VOL_TARGET - total) + " K2USD lagi. Angka resmi tetap yang tampil di aplikasi Kenomic.";
+    }
+  }
+
+  function render() {
+    els.balCibon.textContent = balances.cibon === null ? "—" : fmtCibon(balances.cibon);
+    els.balK2usd.textContent = balances.k2usd === null ? "—" : fmtK2(balances.k2usd);
+    els.balEth.textContent = balances.eth === null ? "—" : fmtEth(balances.eth);
+    renderVolume();
+
+    var connected = !!account;
+    els.connectBtn.disabled = pending || connected || !window.ethereum;
+    els.connectBtn.textContent = connected ? "Rabby terhubung" : "Hubungkan Rabby";
+    els.refreshBtn.disabled = pending || !connected;
+    if (connected) {
+      els.walletInfo.innerHTML = "Wallet: <b>" + account + "</b><br>Jaringan: Arbitrum Sepolia (" + CHAIN_ID + ")";
+    }
+
+    var idx = stepOrder.indexOf(step);
+    stepOrder.forEach(function (s, i) {
+      var card = stepCards[s];
+      card.classList.toggle("active", s === step);
+      var done = step === "done" || (idx > -1 && i < idx) || (step === "stopped" && i < 2);
+      card.classList.toggle("done", done);
+      stepNums[s].textContent = done ? "✓" : String(i + 1);
+    });
+
+    Object.keys(swaps).forEach(function (s) {
+      var cfg = swaps[s];
+      var amountIn = amountInFor(s);
+      var allowance = allowanceFor(s);
+      var active = step === s && connected && !wrongWallet && !pending;
+      var hasAmount = amountIn !== null && amountIn !== undefined && amountIn > 0n;
+      var approved = hasAmount && allowance !== null && allowance >= amountIn;
+      cfg.approveBtn.disabled = !(active && hasAmount && !approved);
+      if (approved && cfg.approveBtn.textContent.indexOf("sudah cukup") === -1) {
+        cfg.approveBtn.textContent = cfg.approveBtn.textContent + " — sudah cukup ✓";
+      }
+      if (!approved) {
+        cfg.approveBtn.textContent = cfg.approveBtn.textContent.replace(" — sudah cukup ✓", "");
+      }
+      cfg.swapBtn.disabled = !(active && hasAmount && approved && quotes[s]);
+    });
+    els.volUpBtn.disabled = pending || step !== "check" || wrongWallet;
+    els.volStopBtn.disabled = pending || step !== "check" || wrongWallet;
+  }
+
+  function erc20(addr, runner) { return new ethers.Contract(addr, ERC20_ABI, runner); }
+  function quoter(runner) { return new ethers.Contract(ADDR.quoter, QUOTER_ABI, runner); }
+  function router(runner) { return new ethers.Contract(ADDR.router, ROUTER_ABI, runner); }
+
+  async function refreshBalances() {
+    if (!account || !readProvider) return;
+    var res = await Promise.all([
+      erc20(ADDR.cibon, readProvider).balanceOf(account),
+      erc20(ADDR.k2usd, readProvider).balanceOf(account),
+      readProvider.getBalance(account),
+      erc20(ADDR.cibon, readProvider).allowance(account, ADDR.router),
+      erc20(ADDR.k2usd, readProvider).allowance(account, ADDR.router)
+    ]);
+    balances.cibon = res[0]; balances.k2usd = res[1]; balances.eth = res[2];
+    balances.allowCibon = res[3]; balances.allowK2usd = res[4];
+    render();
+  }
+
+  async function gasFeeWei(gasUnits) {
+    try {
+      var fd = await readProvider.getFeeData();
+      var price = fd.maxFeePerGas || fd.gasPrice;
+      if (!price) return null;
+      return gasUnits * price;
+    } catch (e) { return null; }
+  }
+
+  async function fetchQuote(s) {
+    var amountIn = amountInFor(s);
+    if (!amountIn || amountIn <= 0n) { quotes[s] = null; return null; }
+    var res = await quoter(readProvider).quoteExactInputSingle.staticCall(
+      [poolKey(), swaps[s].zeroForOne, amountIn, "0x"]);
+    quotes[s] = { amountIn: amountIn, amountOut: res[0], gas: res[1] };
+    return quotes[s];
+  }
+
+  async function showEstimate(s) {
+    var cfg = swaps[s];
+    var q = quotes[s];
+    if (!q) { cfg.est.classList.remove("show"); return; }
+    var fee = await gasFeeWei(q.gas);
+    var approveNote = "";
+    var allowance = allowanceFor(s);
+    if (allowance !== null && allowance < q.amountIn) {
+      approveNote = "<br>Approve dulu (tombol a), jumlah pas " + fmtIn(s, q.amountIn) + ", tidak unlimited.";
+    }
+    cfg.est.innerHTML =
+      '<span class="big">' + (s === "buy" ? "Beli pakai " : "Jual ") + fmtIn(s, q.amountIn) +
+      " → perkiraan terima " + fmtOut(s, q.amountOut) + "</span><br>" +
+      "Jaringan Arbitrum Sepolia · wallet " + account.slice(0, 6) + "…" + account.slice(-4) +
+      " · penerima wallet kamu sendiri<br>" +
+      "Router (spender approve): <span class=\"mono\">" + ADDR.router + "</span>" +
+      (fee !== null ? "<br>Perkiraan gas swap ±" + fmtEth(fee) + " ETH" : "") +
+      approveNote;
+    cfg.est.classList.add("show");
+  }
+
+  async function refreshQuote(s) {
+    try {
+      await fetchQuote(s);
+      await showEstimate(s);
+    } catch (err) {
+      quotes[s] = null;
+      swaps[s].est.textContent = "Perkiraan belum bisa dihitung: " + revertReason(err);
+      swaps[s].est.classList.add("show");
+    }
+    render();
+  }
+
+  async function waitReceipt(hash) {
+    var started = Date.now();
+    while (true) {
+      var receipt = await readProvider.getTransactionReceipt(hash);
+      if (receipt) {
+        if (receipt.status === 0) throw new Error("Transaksi gagal di chain (reverted). Cek di explorer, lalu coba lagi.");
+        return receipt;
+      }
+      if (Date.now() - started > 5 * 60 * 1000) {
+        throw new Error("Transaksi belum terkonfirmasi setelah 5 menit. Cek statusnya di explorer sebelum mengulang.");
+      }
+      await new Promise(function (r) { setTimeout(r, 3000); });
+    }
+  }
+
+  async function sendAndWait(sendFn, txName, label) {
+    var tx = await sendFn();
+    showTx(txName, tx.hash, label + " terkirim");
+    setStatus("<b>" + label + " terkirim.</b> Menunggu konfirmasi…");
+    await waitReceipt(tx.hash);
+    showTx(txName, tx.hash, label + " berhasil");
+    return tx;
+  }
+
+  async function goTo(next) {
+    step = next;
+    render();
+    if (step === "sell1" || step === "buy" || step === "sell2") {
+      await refreshBalances();
+      var amountIn = amountInFor(step);
+      if (!amountIn || amountIn <= 0n) {
+        setStatus(step === "buy"
+          ? "<b>Hasil jual langkah 1 tercatat 0.</b> Tidak ada yang bisa dibeli balik."
+          : "<b>Saldo CIBON kamu 0.</b> Tidak ada yang bisa dijual di langkah ini.");
+        quotes[step] = null;
+        render();
+        return;
+      }
+      await refreshQuote(step);
+      var n = stepOrder.indexOf(step) + 1;
+      setStatus("<b>Langkah " + n + ":</b> " +
+        (step === "buy" ? "beli balik pakai hasil jual." : "jual semua CIBON.") +
+        " Approve dulu kalau tombolnya aktif, lalu tombol jual/beli.");
+      render();
+      stepCards[step].scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (step === "check") {
+      els.checkText.innerHTML = "Buka aplikasi Kenomic dan cek volume quest trade kamu. Harusnya naik sekitar <b>" +
+        fmtK2(proceeds) + " K2USD</b>, dari 343.804 menjadi sekitar <b>" + fmtK2(VOL_START + proceeds) +
+        " K2USD</b>. Indexer bisa telat — tunggu sebentar lalu cek lagi kalau belum berubah.";
+      setStatus("<b>Langkah 2:</b> cek volume di aplikasi Kenomic dulu sebelum beli balik.");
+      render();
+      stepCards.check.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (step === "done") {
+      var total = VOL_START + sessionVolume();
+      els.finalTitle.textContent = total >= VOL_TARGET
+        ? "Putaran selesai — perkiraan volume melewati 500.000"
+        : "Putaran selesai";
+      els.finalText.textContent =
+        "Jual langkah 1: +" + fmtK2(proceeds) + " K2USD. Beli balik: +" + fmtK2(buySpent) +
+        " K2USD. Jual langkah 4: +" + fmtK2(sell2Received) + " K2USD. Perkiraan total volume " +
+        fmtK2(total) + " K2USD dari target 500.000. Saldo akhir: " + fmtCibon(balances.cibon) +
+        " CIBON, " + fmtK2(balances.k2usd) + " K2USD, " + fmtEth(balances.eth) + " ETH.";
+      els.finalNote.textContent = "Cek poin dan volume resmi di aplikasi Kenomic — indexer mereka bisa butuh waktu untuk sinkron, jadi angkanya mungkin belum langsung berubah.";
+      els.finalCard.classList.add("show");
+      setStatus("<b>Selesai.</b> Cek poin di aplikasi Kenomic.");
+      render();
+      els.finalCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (step === "stopped") {
+      els.finalTitle.textContent = "Berhenti di sini — tidak beli balik";
+      els.finalText.textContent =
+        "Hasil jual " + fmtK2(proceeds) + " K2USD tetap aman di wallet kamu (saldo K2USD sekarang " +
+        fmtK2(balances.k2usd) + "). Karena volume quest tidak naik, beli balik tidak diteruskan.";
+      els.finalNote.textContent = "Kalau nanti volume di aplikasi Kenomic ternyata naik juga (indexer telat), kabari Muse sebelum lanjut — jangan beli balik sendiri dulu.";
+      els.finalCard.classList.add("show");
+      setStatus("<b>Berhenti.</b> K2USD hasil jual aman di wallet.");
+      render();
+      els.finalCard.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }
+
+  async function connect() {
+    clearError();
+    if (!window.ethereum) { els.noWallet.classList.add("show"); return; }
+    if (typeof ethers === "undefined") {
+      showError("Library ethers gagal dimuat. Cek koneksi internet, lalu muat ulang halaman ini.");
+      return;
+    }
+    Object.keys(ADDR).forEach(function (k) { ADDR[k] = ethers.getAddress(ADDR[k]); });
+    pending = true; render();
+    setStatus("Menghubungkan ke Rabby…");
+    try {
+      var accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      if (!accounts || !accounts.length) throw new Error("Tidak ada akun yang dipilih di Rabby.");
+      var chainId = await window.ethereum.request({ method: "eth_chainId" });
+      if (chainId !== CHAIN_HEX) {
+        setStatus("Memindahkan Rabby ke Arbitrum Sepolia…");
+        try {
+          await window.ethereum.request({
+            method: "wallet_switchEthereumChain",
+            params: [{ chainId: CHAIN_HEX }]
+          });
+        } catch (switchErr) {
+          if (switchErr && switchErr.code === 4902) {
+            await window.ethereum.request({
+              method: "wallet_addEthereumChain",
+              params: [{
+                chainId: CHAIN_HEX,
+                chainName: "Arbitrum Sepolia",
+                nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 },
+                rpcUrls: [RPC],
+                blockExplorerUrls: [EXPLORER]
+              }]
+            });
+          } else {
+            throw switchErr;
+          }
+        }
+      }
+      var provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      account = await signer.getAddress();
+      readProvider = new ethers.JsonRpcProvider(RPC, CHAIN_ID);
+
+      wrongWallet = account.toLowerCase() !== ADDR.expected.toLowerCase();
+      if (wrongWallet) {
+        els.walletWarn.innerHTML = "<b>Wallet yang terhubung bukan wallet af.</b><br>Terhubung: " + account +
+          "<br>Yang diharapkan: " + ADDR.expected +
+          "<br>Ganti akun di Rabby ke wallet af, lalu hubungkan lagi. Tombol transaksi dimatikan selama walletnya salah, supaya volume quest tidak nyasar ke wallet lain.";
+        els.walletWarn.classList.add("show");
+      } else {
+        els.walletWarn.classList.remove("show");
+      }
+
+      pending = false;
+      await refreshBalances();
+      if (wrongWallet) {
+        setStatus("<b>Ganti akun di Rabby ke wallet af dulu.</b>");
+        render();
+        return;
+      }
+      await goTo("sell1");
+    } catch (err) {
+      pending = false;
+      if (isRejection(err)) {
+        setStatus("Dibatalkan di Rabby, coba lagi.");
+      } else {
+        showError("Gagal menghubungkan: " + revertReason(err));
+        setStatus("Hubungkan Rabby dulu untuk mulai.");
+      }
+      render();
+    }
+  }
+
+  async function doApprove(s) {
+    var cfg = swaps[s];
+    clearError(); pending = true; render();
+    try {
+      await refreshBalances();
+      var amount = amountInFor(s);
+      if (!amount || amount <= 0n) throw new Error("Jumlahnya 0, tidak ada yang bisa di-approve.");
+      if (allowanceFor(s) >= amount) {
+        pending = false;
+        await refreshQuote(s);
+        setStatus("Approve sudah cukup, langsung tombol berikutnya.");
+        render();
+        return;
+      }
+      var token = erc20(tokenInFor(s), signer);
+      setStatus("Menghitung perkiraan gas approve…");
+      var gas;
+      try {
+        gas = await token.approve.estimateGas(ADDR.router, amount);
+      } catch (err) {
+        throw new Error("Estimasi gas approve gagal, transaksi tidak dikirim. Alasan: " + revertReason(err));
+      }
+      var fee = await gasFeeWei(gas);
+      setStatus("<b>Konfirmasi di Rabby:</b> approve " + fmtIn(s, amount) + " ke router Kenomic" +
+        (fee !== null ? " (perkiraan gas ±" + fmtEth(fee) + " ETH)" : "") + ".");
+      await sendAndWait(function () { return token.approve(ADDR.router, amount); }, cfg.txApprove, cfg.approveLabel);
+      pending = false;
+      await refreshBalances();
+      await refreshQuote(s);
+      setStatus("<b>Approve berhasil.</b> Sekarang tombol " + (s === "buy" ? "beli balik" : "jual") + " di langkah ini.");
+      render();
+    } catch (err) {
+      pending = false;
+      if (isRejection(err)) setStatus("Dibatalkan di Rabby, coba lagi.");
+      else { showError(revertReason(err)); setStatus("Approve belum berhasil. Coba lagi dari tombol approve."); }
+      render();
+    }
+  }
+
+  async function doSwap(s) {
+    var cfg = swaps[s];
+    clearError(); pending = true; render();
+    try {
+      await refreshBalances();
+      var amountIn = amountInFor(s);
+      if (!amountIn || amountIn <= 0n) throw new Error("Jumlahnya 0, tidak ada yang bisa ditransaksikan.");
+      if (allowanceFor(s) < amountIn) {
+        pending = false;
+        await refreshQuote(s);
+        setStatus("<b>Approve belum cukup.</b> Tap tombol approve dulu.");
+        render();
+        return;
+      }
+      if (s === "buy" && amountIn > balances.k2usd) {
+        throw new Error("Saldo K2USD kamu " + fmtK2(balances.k2usd) + ", kurang dari hasil jual yang dicatat (" + fmtK2(amountIn) + "). Perbarui saldo, lalu coba lagi.");
+      }
+      var displayed = quotes[s];
+      setStatus("Mengambil perkiraan harga terbaru…");
+      var fresh = await fetchQuote(s);
+      if (displayed && displayed.amountIn === fresh.amountIn) {
+        var diff = fresh.amountOut > displayed.amountOut
+          ? fresh.amountOut - displayed.amountOut
+          : displayed.amountOut - fresh.amountOut;
+        if (diff * 100n > displayed.amountOut * 2n) {
+          await showEstimate(s);
+          pending = false;
+          setStatus("<b>Perkiraan berubah lebih dari 2%</b> (sekarang terima ±" + fmtOut(s, fresh.amountOut) +
+            "). Cek angka barunya, lalu tap tombolnya sekali lagi kalau setuju.");
+          render();
+          return;
+        }
+      }
+      await showEstimate(s);
+
+      var limit = cfg.zeroForOne ? MIN_SQRT + 1n : MAX_SQRT - 1n;
+      var r = router(signer);
+      setStatus("Mensimulasikan transaksi…");
+      var delta;
+      try {
+        delta = await r.swap.staticCall(poolKey(), cfg.zeroForOne, -amountIn, limit, account);
+      } catch (err) {
+        throw new Error("Simulasi gagal, transaksi tidak dikirim. Alasan: " + revertReason(err));
+      }
+      var simOut = cfg.zeroForOne
+        ? BigInt.asIntN(128, delta)
+        : BigInt.asIntN(128, delta >> 128n);
+      if (simOut <= 0n || simOut * 100n < fresh.amountOut * 98n) {
+        throw new Error("Hasil simulasi (" + fmtOut(s, simOut) + ") jauh di bawah perkiraan (" +
+          fmtOut(s, fresh.amountOut) + "), transaksi tidak dikirim. Perbarui perkiraan, lalu coba lagi.");
+      }
+      var gas;
+      try {
+        gas = await r.swap.estimateGas(poolKey(), cfg.zeroForOne, -amountIn, limit, account);
+      } catch (err) {
+        throw new Error("Estimasi gas gagal, transaksi tidak dikirim. Alasan: " + revertReason(err));
+      }
+      var fee = await gasFeeWei(gas);
+      var balBefore = s === "buy" ? balances.cibon : balances.k2usd;
+      setStatus("<b>Konfirmasi di Rabby:</b> " + (s === "buy" ? "beli pakai " : "jual ") + fmtIn(s, amountIn) +
+        ", perkiraan terima " + fmtOut(s, fresh.amountOut) +
+        (fee !== null ? " (perkiraan gas ±" + fmtEth(fee) + " ETH)" : "") + ".");
+      await sendAndWait(function () {
+        return r.swap(poolKey(), cfg.zeroForOne, -amountIn, limit, account);
+      }, cfg.txSwap, cfg.swapLabel);
+      await refreshBalances();
+      var balAfter = s === "buy" ? balances.cibon : balances.k2usd;
+      var received = balAfter - balBefore;
+      if (received <= 0n) received = simOut;
+      cfg.result.textContent = "Berhasil. Kamu menerima " + fmtOut(s, received) + ".";
+      cfg.result.classList.add("show");
+      pending = false;
+      render();
+      if (s === "sell1") {
+        proceeds = received;
+        render();
+        await goTo("check");
+      } else if (s === "buy") {
+        buySpent = amountIn;
+        render();
+        await goTo("sell2");
+      } else {
+        sell2Received = received;
+        render();
+        await goTo("done");
+      }
+    } catch (err) {
+      pending = false;
+      if (isRejection(err)) setStatus("Dibatalkan di Rabby, coba lagi.");
+      else { showError(revertReason(err)); setStatus("Transaksi belum berhasil. Cek perkiraannya, lalu coba lagi."); }
+      render();
+    }
+  }
+
+  els.connectBtn.addEventListener("click", connect);
+  els.refreshBtn.addEventListener("click", function () {
+    clearError();
+    refreshBalances().then(function () {
+      if (step === "sell1" || step === "buy" || step === "sell2") return refreshQuote(step);
+    }).then(function () { setStatus("Saldo dan perkiraan diperbarui."); })
+      .catch(function (err) { showError("Gagal membaca saldo: " + revertReason(err)); });
+  });
+  Object.keys(swaps).forEach(function (s) {
+    swaps[s].approveBtn.addEventListener("click", function () { doApprove(s); });
+    swaps[s].swapBtn.addEventListener("click", function () { doSwap(s); });
+  });
+  els.volUpBtn.addEventListener("click", function () { clearError(); goTo("buy"); });
+  els.volStopBtn.addEventListener("click", function () { clearError(); goTo("stopped"); });
+
+  if (!window.ethereum) {
+    els.noWallet.classList.add("show");
+    setStatus("Buka halaman ini di browser dalam aplikasi Rabby untuk mulai.");
+  } else if (window.ethereum.on) {
+    window.ethereum.on("accountsChanged", function () {
+      if (account) {
+        account = null; signer = null; step = "connect"; wrongWallet = false;
+        balances = { cibon: null, k2usd: null, eth: null, allowCibon: null, allowK2usd: null };
+        quotes = { sell1: null, buy: null, sell2: null };
+        els.walletWarn.classList.remove("show");
+        els.walletInfo.textContent = "Akun berganti — hubungkan lagi.";
+        setStatus("Akun di Rabby berganti. Hubungkan lagi untuk lanjut.");
+        render();
+      }
+    });
+    window.ethereum.on("chainChanged", function (chainId) {
+      if (account && chainId !== CHAIN_HEX) {
+        showError("Jaringan di Rabby berubah dari Arbitrum Sepolia. Pindahkan balik, lalu hubungkan lagi.");
+      }
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
